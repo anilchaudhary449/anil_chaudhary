@@ -4,8 +4,8 @@ const sqlite3 = require('sqlite3').verbose();
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const path = require('path');
-const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const helmet = require('helmet').default;
+const { rateLimit } = require('express-rate-limit');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -57,6 +57,32 @@ const dbRun = (sql, params) => {
     });
   });
 };
+
+
+// Basic Auth Middleware
+const auth = require('basic-auth');
+const authMiddleware = (req, res, next) => {
+  const user = auth(req);
+  const ADMIN_USER = process.env.ADMIN_USER || 'admin';
+  const ADMIN_PASS = process.env.ADMIN_PASS || 'password';
+
+  if (!user || user.name !== ADMIN_USER || user.pass !== ADMIN_PASS) {
+    res.set('WWW-Authenticate', 'Basic realm="Admin Area"');
+    return res.status(401).send('Authentication required.');
+  }
+  return next();
+};
+
+// Admin endpoint to get all contacts
+app.get('/api/contacts', authMiddleware, (req, res) => {
+  db.all('SELECT * FROM contacts ORDER BY created_at DESC', [], (err, rows) => {
+    if (err) {
+      console.error('Error fetching contacts:', err.message);
+      return res.status(500).json({ error: 'Database error' });
+    }
+    res.json({ success: true, count: rows.length, data: rows });
+  });
+});
 
 // API endpoint to handle form submission
 app.post('/submit-contact', async (req, res) => {
