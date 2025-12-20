@@ -238,7 +238,7 @@ contactForm.addEventListener('submit', async (e) => {
         // Determine API URL based on environment
         const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
             ? 'http://localhost:3001' // Local backend port
-            : 'https://anil-backend-xyz.onrender.com';
+            : 'https://anil-chaudhary.onrender.com';
         const response = await fetch(`${API_BASE_URL}/submit-contact`, {
             method: 'POST',
             headers: {
