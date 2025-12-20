@@ -1,3 +1,9 @@
+/* global mixitup, Swiper */
+/** @type {any} */
+// /** @type {any} */
+// const mixitup = window['mixitup'];
+// /** @type {any} */
+// const Swiper = window['Swiper'];
 //======FLOATING NAVIGATION======//
 const floatingNav = document.querySelectorAll('.floating__nav a');
 const removeActiveClass = () => {
@@ -146,7 +152,7 @@ aboutMeBtn.addEventListener('click', () => {
 
 //========MIXITUP FILTERING========//
 const containerEl = document.querySelector('.projects__container')
-const mixer = mixitup(containerEl, {
+const mixer = window['mixitup'](containerEl, {
     animation: {
         enable: false
     }
@@ -154,7 +160,7 @@ const mixer = mixitup(containerEl, {
 mixer.filter('*')
 
 //========SWIPER========//
-const swiper = new Swiper('.swiper', {
+const swiper = new window['Swiper']('.swiper', {
     // Optional parameters
     direction: 'horizontal',
     loop: true,
@@ -185,7 +191,7 @@ const swiper = new Swiper('.swiper', {
 const themeToggler = document.querySelector('.nav__theme-btn')
 themeToggler.addEventListener('click', () => {
     document.body.classList.toggle('dark-theme-variables')
-    if (document.body.classList == '') {
+    if (!document.body.classList.contains('dark-theme-variables')) {
         themeToggler.innerHTML = `<i class="uil uil-moon"></i>`
         window.localStorage.setItem('portfolio-theme', '')
     } else {
@@ -196,18 +202,20 @@ themeToggler.addEventListener('click', () => {
 
 //use theme from local storage on page load
 const bodyClass = window.localStorage.getItem('portfolio-theme');
-document.body.className = bodyClass;
+if (bodyClass) {
+    document.body.className = bodyClass;
+}
 
 
 
 // Contact form submission
-const contactForm = document.getElementById('contactForm');
+const contactForm = /** @type {HTMLFormElement} */ (document.getElementById('contactForm'));
 const formMessage = document.getElementById('formMessage');
 
 contactForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const submitBtn = contactForm.querySelector('button[type="submit"]');
+    const submitBtn = /** @type {HTMLButtonElement} */ (contactForm.querySelector('button[type="submit"]'));
     const originalText = submitBtn.textContent;
 
     // Show loading state
@@ -216,9 +224,9 @@ contactForm.addEventListener('submit', async (e) => {
     formMessage.style.display = 'none';
 
     try {
-        const nameInput = document.getElementById('name');
-        const emailInput = document.getElementById('email');
-        const messageInput = document.getElementById('message');
+        const nameInput = /** @type {HTMLInputElement} */ (document.getElementById('name'));
+        const emailInput = /** @type {HTMLInputElement} */ (document.getElementById('email'));
+        const messageInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('message'));
 
         const formData = {
             name: nameInput.value.trim(),
@@ -226,7 +234,12 @@ contactForm.addEventListener('submit', async (e) => {
             message: messageInput.value.trim()
         };
 
-        const response = await fetch('/submit-contact', {
+
+        // Determine API URL based on environment
+        const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+            ? 'http://localhost:3001' // Local backend port
+            : 'https://anil-backend-xyz.onrender.com';
+        const response = await fetch(`${API_BASE_URL}/submit-contact`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

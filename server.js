@@ -1,14 +1,15 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const path = require('path');
 const helmet = require('helmet').default;
 const { rateLimit } = require('express-rate-limit');
+const nodemailer = require('nodemailer');
 
 const app = express();
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 3001;
 
 // Security Middleware
 app.use(helmet({
@@ -45,6 +46,15 @@ const db = new sqlite3.Database('./portfolio.db', (err) => {
     )`, (err) => {
       if (err) console.error('Error creating table:', err.message);
     });
+  }
+});
+
+// Email Transporter configuration
+const transporter = nodemailer.createTransport({
+  service: process.env.EMAIL_SERVICE || 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
   }
 });
 
@@ -116,6 +126,56 @@ app.post('/submit-contact', async (req, res) => {
       [name, email, message]
     );
 
+    // Send email notification (optional/background)
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      // 1. Alert to Admin
+      const adminMailOptions = {
+        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        to: process.env.EMAIL_TO || process.env.EMAIL_USER,
+        subject: `🚀 New Contact from ${name}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+            <h2 style="color: #156bd4;">New Portfolio Inquiry</h2>
+            <p><strong>Name:</strong> ${name}</p>
+            <p><strong>Email:</strong> ${email}</p>
+            <div style="background: #f9f9f9; padding: 15px; border-left: 4px solid #156bd4; margin: 20px 0;">
+              <p style="margin: 0;">${message}</p>
+            </div>
+            <hr style="border: none; border-top: 1px solid #eee;">
+            <p style="font-size: 12px; color: #888;">This message was sent from your portfolio dashboard.</p>
+          </div>
+        `
+      };
+
+      // 2. Auto-reply to Client
+      const clientMailOptions = {
+        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        to: email,
+        subject: `Thank you for reaching out, ${name.split(' ')[0]}!`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; padding: 20px; text-align: center; border: 1px solid #eee; border-radius: 10px;">
+            <h1 style="color: #156bd4;">Hello!</h1>
+            <p>Thanks for getting in touch. I've received your message and will get back to you as soon as possible.</p>
+            <div style="margin: 30px 0;">
+              <a href="https://anilchaudhary23.com.np" style="background: #156bd4; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">Visit My Portfolio</a>
+            </div>
+            <p style="color: #888;">Best Regards,<br><strong>Anil Chaudhary</strong></p>
+          </div>
+        `
+      };
+
+      // Send Admin Alert
+      transporter.sendMail(adminMailOptions, (error, info) => {
+        if (error) console.error('Admin Email failed:', error);
+        else console.log('Admin alert sent:', info.response);
+      });
+
+      // Send Client Confirmation
+      transporter.sendMail(clientMailOptions, (error, info) => {
+        if (error) console.error('Client Auto-reply failed:', error);
+      });
+    }
+
     console.log('Contact form data saved successfully', result.lastID);
     res.status(201).json({
       success: true,
@@ -133,6 +193,11 @@ app.post('/submit-contact', async (req, res) => {
 // Serve the main page
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Admin Route
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'admin.html'));
 });
 
 // Start server
