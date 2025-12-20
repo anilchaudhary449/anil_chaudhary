@@ -1,12 +1,27 @@
 require('dotenv').config();
 const express = require('express');
-const mysql = require('mysql2/promise');
+const sqlite3 = require('sqlite3').verbose();
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const path = require('path');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 
 const app = express();
 const port = process.env.PORT || 3000;
+
+// Security Middleware
+app.use(helmet({
+  contentSecurityPolicy: false, // Disabled for simplicity in development
+}));
+
+// Rate Limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: 'Too many requests from this IP, please try again later.'
+});
+app.use(limiter);
 
 // Middleware
 app.use(bodyParser.json());
@@ -14,37 +29,50 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cors());
 app.use(express.static(path.join(__dirname)));
 
-// MySQL Connection Pool
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'portfolio_user',
-  password: process.env.DB_PASSWORD || 'portfolio_password',
-  database: process.env.DB_NAME || 'portfolio_db',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
+// SQLite Connection
+const db = new sqlite3.Database('./portfolio.db', (err) => {
+  if (err) {
+    console.error('Database connection failed: ' + err.message);
+  } else {
+    console.log('Connected to SQLite database');
+    // Create table directly
+    db.run(`CREATE TABLE IF NOT EXISTS contacts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        message TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`, (err) => {
+      if (err) console.error('Error creating table:', err.message);
+    });
+  }
 });
 
-// Test database connection
-pool.getConnection()
-  .then(connection => {
-    console.log('Connected to MySQL database');
-    connection.release();
-  })
-  .catch(err => {
-    console.error('Database connection failed: ' + err.message);
+// Helper for promise
+const dbRun = (sql, params) => {
+  return new Promise((resolve, reject) => {
+    db.run(sql, params, function (err) {
+      if (err) reject(err);
+      else resolve(this);
+    });
   });
+};
 
 // API endpoint to handle form submission
 app.post('/submit-contact', async (req, res) => {
   try {
-    const { name, email, message } = req.body;
-    
+    let { name, email, message } = req.body;
+
+    // Sanitize inputs
+    name = name?.trim();
+    email = email?.trim();
+    message = message?.trim();
+
     // Validation
     if (!name || !email || !message) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'All fields are required' 
+      return res.status(400).json({
+        success: false,
+        message: 'All fields are required'
       });
     }
 
@@ -55,23 +83,23 @@ app.post('/submit-contact', async (req, res) => {
         message: 'Please provide a valid email address'
       });
     }
-    
+
     // Insert into database
-    const [result] = await pool.execute(
+    const result = await dbRun(
       'INSERT INTO contacts (name, email, message) VALUES (?, ?, ?)',
       [name, email, message]
     );
-    
-    console.log('Contact form data saved successfully');
-    res.json({ 
-      success: true, 
-      message: 'Your message has been sent successfully!' 
+
+    console.log('Contact form data saved successfully', result.lastID);
+    res.status(201).json({
+      success: true,
+      message: 'Your message has been sent successfully!'
     });
   } catch (err) {
     console.error('Error inserting data: ' + err.message);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Error saving your message' 
+    res.status(500).json({
+      success: false,
+      message: 'Error saving your message. Please try again later.'
     });
   }
 });
@@ -82,13 +110,17 @@ app.get('/', (req, res) => {
 });
 
 // Start server
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);
 });
 
 // Graceful shutdown
-process.on('SIGINT', async () => {
+process.on('SIGINT', () => {
   console.log('Shutting down server');
-  await pool.end();
-  process.exit();
+  db.close(() => {
+    console.log('Database connection closed.');
+    server.close(() => {
+      process.exit(0);
+    });
+  });
 });
