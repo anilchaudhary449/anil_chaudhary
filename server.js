@@ -8,7 +8,7 @@ const helmet = require('helmet').default;
 const nodemailer = require('nodemailer');
 
 const app = express();
-const port = process.env.PORT || 3001;
+const port = process.env.PORT || 8000;
 
 // Security Middleware
 app.use(helmet({
@@ -22,7 +22,8 @@ app.use(cors());
 app.use(express.static(path.join(__dirname)));
 
 // SQLite Connection
-const db = new sqlite3.Database('./portfolio.db', (err) => {
+const DB_PATH = process.env.DB_PATH || './portfolio.db';
+const db = new sqlite3.Database(DB_PATH, (err) => {
   if (err) {
     console.error('Database connection failed: ' + err.message);
   } else {
@@ -202,6 +203,11 @@ app.get('/', (req, res) => {
 // Admin Route
 app.get('/admin', (req, res) => {
   res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
+// Health check for Koyeb
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
 });
 
 // Start server

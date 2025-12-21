@@ -250,7 +250,8 @@ contactForm.addEventListener('submit', async (e) => {
 
         // Determine API URL based on environment
         const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        const API_BASE_URL = isLocal ? 'http://localhost:3001' : 'https://anil-chaudhary.onrender.com';
+        // Replace this with your actual Koyeb URL once deployed
+        const API_BASE_URL = isLocal ? `http://localhost:${window.location.port || 8000}` : 'https://your-app-name.koyeb.app';
         const response = await fetch(`${API_BASE_URL}/submit-contact`, {
             method: 'POST',
             headers: {

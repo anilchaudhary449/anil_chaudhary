@@ -156,7 +156,7 @@ a {
 }
 
 section {
-    padding: 10rem 0;
+    padding: 6rem 0;
 }
 
 section:nth-child(even) {
@@ -672,6 +672,10 @@ form button {
     .section>h1,
     section>p {
         width: var(--container-w-sm);
+    }
+
+    section {
+        padding: 4rem 0;
     }
 
     nav {
