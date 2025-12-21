@@ -740,3 +740,75 @@ form button {
         text-align: center;
     }
 }
+
+#contact {
+    padding-bottom: 2rem;
+}
+
+/*======================FOOTER====================*/
+footer {
+    padding: 2rem 0;
+    margin-top: 0;
+}
+
+.footer__container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.footer__logo {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--color-gray-900);
+    margin-bottom: 0.5rem;
+    display: inline-block;
+    text-decoration: none;
+}
+
+.footer__logo span {
+    color: var(--color-success);
+}
+
+.footer__left p {
+    font-size: 0.9rem;
+    color: var(--color-gray-500);
+}
+
+.footer__center small {
+    font-size: 0.8rem;
+    color: var(--color-gray-500);
+}
+
+.footer__right {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.footer__right a {
+    font-size: 1.4rem;
+    color: var(--color-gray-900);
+}
+
+.footer__right a:hover {
+    color: var(--color-success);
+    transform: translateY(-3px);
+}
+
+/* MEDIA QUERIES (SMALL DEVICES) */
+@media screen and (max-width: 600px) {
+    .footer__container {
+        flex-direction: column;
+        gap: 2.5rem;
+        text-align: center;
+    }
+
+    .footer__right {
+        justify-content: center;
+    }
+
+    footer {
+        margin-bottom: 5rem;
+        /* Space for floating nav on mobile */
+    }
+}
