@@ -5,7 +5,6 @@ const sqlite3 = require('sqlite3').verbose();
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const helmet = require('helmet').default;
-const { rateLimit } = require('express-rate-limit');
 const nodemailer = require('nodemailer');
 
 const app = express();
@@ -15,14 +14,6 @@ const port = process.env.PORT || 3001;
 app.use(helmet({
   contentSecurityPolicy: false, // Disabled for simplicity in development
 }));
-
-// Rate Limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
-  message: 'Too many requests from this IP, please try again later.'
-});
-app.use(limiter);
 
 // Middleware
 app.use(bodyParser.json());
@@ -57,6 +48,17 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_PASS
   }
 });
+
+// Verify transporter connection
+if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+  transporter.verify((error, success) => {
+    if (error) {
+      console.error('❌ Email Transporter Error:', error.message);
+    } else {
+      console.log('✅ Email Transporter is ready');
+    }
+  });
+}
 
 // Helper for promise
 const dbRun = (sql, params) => {
@@ -97,11 +99,12 @@ app.get('/api/contacts', authMiddleware, (req, res) => {
 // API endpoint to handle form submission
 app.post('/submit-contact', async (req, res) => {
   try {
-    let { name, email, message } = req.body;
+    let { name, email, subject, message } = req.body;
 
     // Sanitize inputs
     name = name?.trim();
     email = email?.trim();
+    subject = subject?.trim();
     message = message?.trim();
 
     // Validation
@@ -122,8 +125,8 @@ app.post('/submit-contact', async (req, res) => {
 
     // Insert into database
     const result = await dbRun(
-      'INSERT INTO contacts (name, email, message) VALUES (?, ?, ?)',
-      [name, email, message]
+      'INSERT INTO contacts (name, email, subject, message) VALUES (?, ?, ?, ?)',
+      [name, email, subject, message]
     );
 
     // Send email notification (optional/background)
@@ -132,12 +135,13 @@ app.post('/submit-contact', async (req, res) => {
       const adminMailOptions = {
         from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
         to: process.env.EMAIL_TO || process.env.EMAIL_USER,
-        subject: `🚀 New Contact from ${name}`,
+        subject: `🚀 ${subject || 'New Contact'} from ${name}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
             <h2 style="color: #156bd4;">New Portfolio Inquiry</h2>
             <p><strong>Name:</strong> ${name}</p>
             <p><strong>Email:</strong> ${email}</p>
+            <p><strong>Subject:</strong> ${subject || 'N/A'}</p>
             <div style="background: #f9f9f9; padding: 15px; border-left: 4px solid #156bd4; margin: 20px 0;">
               <p style="margin: 0;">${message}</p>
             </div>

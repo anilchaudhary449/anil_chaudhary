@@ -1,9 +1,4 @@
-/* global mixitup, Swiper */
-/** @type {any} */
-// /** @type {any} */
-// const mixitup = window['mixitup'];
-// /** @type {any} */
-// const Swiper = window['Swiper'];
+/* global mixitup, Swiper, AOS */
 //======FLOATING NAVIGATION======//
 const floatingNav = document.querySelectorAll('.floating__nav a');
 const removeActiveClass = () => {
@@ -12,36 +7,58 @@ const removeActiveClass = () => {
     })
 }
 floatingNav.forEach(nav => {
-    nav.addEventListener('click', () => {
-        removeActiveClass();
-        nav.classList.add('active');
+    nav.addEventListener('click', (e) => {
+        const targetId = nav.getAttribute('href');
+        if (targetId && targetId.startsWith('#')) {
+            e.preventDefault();
+            const targetElement = targetId === '#' ? document.body : document.querySelector(targetId);
+            if (targetElement) {
+                targetElement.scrollIntoView({ behavior: 'smooth' });
+            }
+            removeActiveClass();
+            nav.classList.add('active');
+        }
     })
 })
+
+// Handle other internal links (Hire Me, My Projects, etc.)
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    if (!anchor.closest('.floating__nav')) { // Skip those already handled
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                targetElement.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+    }
+});
 
 
 //======RESUME======//
 const resumeRight = document.querySelector('.resume__right');
-const experienceContent = `<h4>Experience</h4>
+const experienceContent = `<h4>Projects & Experience</h4>
                     <ul>
                         <li>
-                           <h6>May 2025-August 2025</h6>
-                            <h5>Trainee</h5>
-                            <p>SkillShikshya</p>
+                           <h6>2024 - Present</h6>
+                            <h5>Abroad Sathi</h5>
+                            <p>Manual & Automation Testing. Developed test cases and performed comprehensive test execution for web features.</p>
                         </li>
                         <li>
-                           <h6>May 2025-August 2025</h6>
-                            <h5>Trainee</h5>
-                            <p>SkillShikshya</p>
+                           <h6>2024</h6>
+                            <h5>Sauce Demo</h5>
+                            <p>Selenium Automation. Automated E2E flows including login, cart validation, and checkout processes.</p>
                         </li>
                         <li>
-                           <h6>May 2025-August 2025</h6>
-                            <h5>Trainee</h5>
-                            <p>SkillShikshya</p>
+                           <h6>2024</h6>
+                            <h5>RCV Academy</h5>
+                            <p>Automation Testing. Handled complex web elements like iframes, alerts, and dynamic dropdowns using Selenium.</p>
                         </li>
                         <li>
-                           <h6>May 2025-August 2025</h6>
-                            <h5>Trainee</h5>
-                            <p>SkillShikshya</p>
+                           <h6>2024</h6>
+                            <h5>Sanitize Email</h5>
+                            <p>API & Logic Testing. Verified email format sanitization and input validation logic.</p>
                         </li>
                     </ul>
 `
@@ -63,25 +80,19 @@ resumeRight.innerHTML = experienceContent;
 const educationBtn = document.querySelector('.education__btn');
 const educationContent = `<h4>Education</h4>
                     <p>
-                        I have completed my B.Tech in Computer Science and Engineering from the National Institute of Technology, Patna. My academic journey has equipped me with a strong foundation in computer science principles and practices.
+                        I hold a Bachelor of Technology in Information Technology, providing me with a solid technical foundation for my career in Quality Assurance.
                     </p>
                     <ul>
                         <li>
-                           <h5>College Education</h5>
+                           <h5>Lovely Professional University</h5>
                             <p>
-                            National Institute of Technology, Patna
+                            B.Tech in Information Technology (2019 - 2023)
                             </p>
                         </li>
                         <li>
-                            <h5>School Education</h5>
+                            <h5>SkillShikshya</h5>
                              <p>
-                             St. Xavier's High School, Patna
-                             </p>
-                        </li>
-                        <li>
-                            <h5>School Education</h5>
-                             <p>
-                             St. Xavier's High School, Patna
+                             Certification in Quality Assurance (2025)
                              </p>
                         </li>
                     </ul>`
@@ -96,22 +107,22 @@ educationBtn.addEventListener('click', () => {
 })
 
 //======SKILLS======//
-const skillsContent = `<h4>Skills</h4>
+const skillsContent = `<h4>Technical Skills</h4>
                     <p>
-                        I have a diverse skill set that includes expertise in test automation, manual testing, and software quality assurance. I am proficient in various testing frameworks and tools, enabling me to deliver high-quality software solutions.
+                        Proficient in a wide array of testing methodologies and tools, ensuring high standards of software quality.
                     </p>
                     <ul>
                         <li>
-                            <h5>Test Automation</h5>
-                            <p>Proficient in Selenium, Cypress, and Playwright for automating web applications.</p>
-                        </li>
-                        <li>
                             <h5>Manual Testing</h5>
-                            <p>Experienced in manual testing methodologies and practices.</p>
+                            <p>Test case design, execution, defect reporting, and exploratory testing.</p>
                         </li>
                         <li>
-                            <h5>Software Quality Assurance</h5>
-                            <p>Skilled in ensuring software quality through rigorous testing processes.</p>
+                            <h5>Test Automation</h5>
+                            <p>Developed Selenium scripts using POM; applied implicit/explicit waits for synchronization.</p>
+                        </li>
+                        <li>
+                            <h5>API & Performance</h5>
+                            <p>API testing via Postman/Swagger; Load testing using JMeter (GUI & Non-GUI modes).</p>
                         </li>
                     </ul>`
 const skillsBtn = document.querySelector('.skills__btn')
@@ -127,16 +138,16 @@ skillsBtn.addEventListener('click', () => {
 //======ABOUT ME======//
 const aboutMeContent = `<h4>About Me</h4>
                     <p>
-                        I am a Software Engineer specializing in Quality Assurance, with a passion for ensuring software quality through effective testing practices. My goal is to contribute to the development of reliable and high-quality software solutions.
+                        I am a motivated and detail-oriented QA professional with hands-on experience in software testing methodologies and quality assurance practices. Known for analytical thinking, clear communication, and a systematic approach to problem-solving.
                     </p>
                     <ul>
                         <li>
-                            <h5>Hobbies</h5>
-                            <p>Reading, Coding, and Exploring New Technologies</p>
+                            <h5>Goal</h5>
+                            <p>Dedicated to delivering high-quality software and continuous professional growth.</p>
                         </li>
                         <li>
-                            <h5>Interests</h5>
-                            <p>Software Development, Quality Assurance, and Continuous Learning</p>
+                            <h5>Tools</h5>
+                            <p>Selenium WebDriver, POM, Postman, Swagger, JMeter, Git, GitHub.</p>
                         </li>
                     </ul>`
 const aboutMeBtn = document.querySelector('.aboutme__btn')
@@ -226,19 +237,20 @@ contactForm.addEventListener('submit', async (e) => {
     try {
         const nameInput = /** @type {HTMLInputElement} */ (document.getElementById('name'));
         const emailInput = /** @type {HTMLInputElement} */ (document.getElementById('email'));
+        const subjectInput = /** @type {HTMLInputElement} */ (document.getElementById('subject'));
         const messageInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('message'));
 
         const formData = {
             name: nameInput.value.trim(),
             email: emailInput.value.trim(),
+            subject: subjectInput.value.trim(),
             message: messageInput.value.trim()
         };
 
 
         // Determine API URL based on environment
-        const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-            ? 'http://localhost:3001' // Local backend port
-            : 'https://anil-chaudhary.onrender.com';
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const API_BASE_URL = isLocal ? 'http://localhost:3001' : 'https://anil-chaudhary.onrender.com';
         const response = await fetch(`${API_BASE_URL}/submit-contact`, {
             method: 'POST',
             headers: {
