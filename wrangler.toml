@@ -1,0 +1,13 @@
+name = "anil-portfolio-worker"
+main = "worker.js"
+compatibility_date = "2024-03-20"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio_db"
+database_id = "0f27ba7d-f67b-4e8f-8b5a-ff1f8574abbc"
+
+[vars]
+# Values like ADMIN_USER, ADMIN_PASS, RESEND_API_KEY should be set via 'wrangler secret put'
+ADMIN_USER = "admin"
+EMAIL_TO = "anil.bhumal@gmail.com"

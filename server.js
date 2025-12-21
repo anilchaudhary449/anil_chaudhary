@@ -8,7 +8,7 @@ const helmet = require('helmet').default;
 const nodemailer = require('nodemailer');
 
 const app = express();
-const port = process.env.PORT || 8000;
+const port = Number(process.env.PORT) || 8080;
 
 // Security Middleware
 app.use(helmet({
@@ -211,8 +211,8 @@ app.get('/health', (req, res) => {
 });
 
 // Start server
-const server = app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`);
+const server = app.listen(port, '0.0.0.0', () => {
+  console.log(`Server running on port ${port}`);
 });
 
 // Graceful shutdown

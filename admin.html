@@ -209,6 +209,8 @@
 
     <script>
         let credentials = null;
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const API_BASE_URL = isLocal ? 'http://localhost:8787' : 'https://anil-portfolio-worker.anil-bhumal-c7e.workers.dev';
 
         function login() {
             const user = document.getElementById('username').value;
@@ -217,7 +219,7 @@
             // Standard Basic Auth header
             const authHeader = 'Basic ' + btoa(user + ':' + pass);
 
-            fetch('/api/contacts', {
+            fetch(`${API_BASE_URL}/api/contacts`, {
                 headers: {
                     'Authorization': authHeader
                 }
@@ -243,7 +245,7 @@
             container.innerHTML = '<div class="loading">Fetching latest messages...</div>';
 
             try {
-                const response = await fetch('/api/contacts', {
+                const response = await fetch(`${API_BASE_URL}/api/contacts`, {
                     headers: {
                         'Authorization': credentials
                     }
