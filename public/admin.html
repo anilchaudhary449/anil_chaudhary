@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Portfolio Messages</title>
+    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.2.0/css/line.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #156bd4;
+            --bg-color: #0e0d14;
+            --card-bg: #211f2e;
+            --text-color: #fafafa;
+            --gray-text: #a1a1a1;
+            --border-color: #252233;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #156bd4, #00c6ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .refresh-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.2s;
+        }
+
+        .refresh-btn:hover {
+            transform: scale(1.05);
+        }
+
+        #messagesContainer {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .message-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            transition: box-shadow 0.3s;
+        }
+
+        .message-card:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .client-info h3 {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .client-info p {
+            color: var(--gray-text);
+            font-size: 0.9rem;
+        }
+
+        .message-date {
+            font-size: 0.8rem;
+            color: var(--gray-text);
+        }
+
+        .message-content {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            border-radius: 8px;
+            font-style: italic;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            font-size: 1.2rem;
+            color: var(--gray-text);
+        }
+
+        .no-messages {
+            text-align: center;
+            padding: 5rem;
+            color: var(--gray-text);
+        }
+
+        /* Login Modal Styles */
+        #loginOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: var(--card-bg);
+            padding: 3rem;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .login-box h2 {
+            margin-bottom: 1.5rem;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1rem;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 5px;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 0.8rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Login Modal -->
+    <div id="loginOverlay">
+        <div class="login-box">
+            <h2>Admin Login</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <button onclick="login()">Login</button>
+            <p id="loginError" style="color: #ff4d4d; margin-top: 1rem; display: none;">Invalid credentials</p>
+        </div>
+    </div>
+
+    <div class="container" id="mainContent" style="display: none;">
+        <header>
+            <h1>Contact Messages</h1>
+            <button class="refresh-btn" onclick="fetchMessages()">
+                <i class="uil uil-refresh"></i> Refresh
+            </button>
+        </header>
+
+        <div id="messagesContainer">
+            <div class="loading">Loading messages...</div>
+        </div>
+    </div>
+
+    <script>
+        let credentials = null;
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const API_BASE_URL = isLocal ? 'http://localhost:8787' : 'https://anil-portfolio-worker.anil-bhumal-c7e.workers.dev';
+
+        function login() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            // Standard Basic Auth header
+            const authHeader = 'Basic ' + btoa(user + ':' + pass);
+
+            fetch(`${API_BASE_URL}/api/contacts`, {
+                headers: {
+                    'Authorization': authHeader
+                }
+            })
+                .then(response => {
+                    if (response.ok) {
+                        credentials = authHeader;
+                        document.getElementById('loginOverlay').style.display = 'none';
+                        document.getElementById('mainContent').style.display = 'block';
+                        fetchMessages();
+                    } else {
+                        document.getElementById('loginError').style.display = 'block';
+                    }
+                })
+                .catch(err => {
+                    console.error('Login error:', err);
+                    alert('Connection error');
+                });
+        }
+
+        async function fetchMessages() {
+            const container = document.getElementById('messagesContainer');
+            container.innerHTML = '<div class="loading">Fetching latest messages...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/contacts`, {
+                    headers: {
+                        'Authorization': credentials
+                    }
+                });
+
+                const result = await response.json();
+
+                if (result.success && result.data.length > 0) {
+                    container.innerHTML = '';
+                    result.data.forEach(msg => {
+                        const card = document.createElement('div');
+                        card.className = 'message-card';
+                        card.innerHTML = `
+                            <div class="message-header">
+                                <div class="client-info">
+                                    <h3>${msg.name}</h3>
+                                    <p><i class="uil uil-envelope"></i> ${msg.email}</p>
+                                </div>
+                                <div class="message-date">
+                                    ${new Date(msg.created_at).toLocaleString()}
+                                </div>
+                            </div>
+                            <div class="message-content">
+                                ${msg.message}
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                } else {
+                    container.innerHTML = '<div class="no-messages">No messages found in database.</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="no-messages">Error loading messages. Check console.</div>';
+                console.error('Error:', error);
+            }
+        }
+
+        // Allow Enter key to login
+        document.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && document.getElementById('loginOverlay').style.display !== 'none') {
+                login();
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -73,4 +73,8 @@ app.post('/submit-contact', async (c) => {
     }
 })
 
-export default app
+export default {
+    async fetch(request, env, ctx) {
+        return app.fetch(request, env, ctx)
+    }
+}
